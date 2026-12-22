@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>S3 Salsipuedes</title>
+<meta name="claude:search" content="Prototipo de app de celular para consultar el resumen semanal de una sala de situación de dengue: fase epidemiológica, indicadores con semáforo, curva de casos por semana, ovitrampas positivas, barrios con casos activos y capacidad asistencial. Pantalla vertical de solo lectura, con datos simulados de capacitación.">
+<meta name="theme-color" content="#08306b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<style>
+:root{--fondo:#f3f5f8;--tarjeta:#fff;--tinta:#1f2d3d;--suave:#5b6b7c;--linea:#dde3ea;--azul:#08306b;
+--verde:#1a9850;--amarillo:#f2b701;--rojo:#d73027;--gris:#969696;--barra:#D55E00;--barra2:#F4B9A0;--nc:#0072B2}
+@media (prefers-color-scheme:dark){:root{--fondo:#11161d;--tarjeta:#1b222c;--tinta:#e8edf2;--suave:#9aa8b6;--linea:#2c3642;
+--barra:#ef7a3a;--barra2:#6e4535;--nc:#56B4E9}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fondo);color:var(--tinta);
+-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--azul);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px}
+header h1{font-size:17px;margin:0 0 2px;font-weight:700}
+header .sub{font-size:13px;color:#dbe7f5}
+.fase{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.fase .pill{font-weight:800;font-size:15px;padding:6px 12px;border-radius:8px;color:#fff;letter-spacing:.3px}
+.fase .cva{font-size:13px;text-align:right}
+.aviso{background:#fff3c4;color:#5c4400;font-weight:700;font-size:13px;text-align:center;padding:8px 12px;border-bottom:1px solid #e6cf7a}
+main{padding:12px;max-width:640px;margin:0 auto}
+h2{font-size:14px;text-transform:uppercase;letter-spacing:.6px;color:var(--suave);margin:20px 4px 8px}
+.grilla{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--tarjeta);border-radius:12px;padding:12px;border-left:6px solid var(--linea);min-height:120px;
+display:flex;flex-direction:column;cursor:pointer}
+.kpi .t{font-size:12.5px;font-weight:600;line-height:1.25}
+.kpi .v{font-size:30px;font-weight:800;margin:6px 0 2px;line-height:1}
+.kpi .d{font-size:11.5px;color:var(--suave);line-height:1.25}
+.kpi .a{font-size:11.5px;color:var(--suave);margin-top:auto;padding-top:6px}
+.kpi .s{font-size:11.5px;font-weight:800;margin-top:4px}
+.kpi .ayuda{display:none;font-size:12px;color:var(--suave);margin-top:6px;border-top:1px solid var(--linea);padding-top:6px}
+.kpi.abierta .ayuda{display:block}
+.caja{background:var(--tarjeta);border-radius:12px;padding:12px}
+.nota{font-size:12px;color:var(--suave);margin:6px 2px 0}
+.ley{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--suave);margin-top:6px}
+.ley i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+svg text{fill:var(--suave);font-size:10px}
+svg .eje{stroke:var(--linea)}
+.tip{position:fixed;pointer-events:none;background:var(--tinta);color:var(--tarjeta);font-size:12px;padding:6px 8px;border-radius:6px;
+display:none;z-index:9;max-width:220px}
+.fila{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--linea);font-size:13.5px}
+.fila:last-child{border-bottom:0}
+.fila .nom{flex:1;min-width:0}
+.fila .bar{height:8px;border-radius:4px;background:var(--rojo);display:block;margin-top:4px}
+.fila .n{font-weight:800;min-width:34px;text-align:right}
+.sem{font-weight:800;font-size:12px;white-space:nowrap}
+.vacio{font-size:13px;color:var(--suave);padding:4px 0}
+.mapa{overflow:auto;border-radius:8px;background:var(--fondo);max-height:70vh}
+.mapa svg{display:block}
+.mapa .bar{fill:var(--tarjeta);stroke:var(--suave);stroke-width:6;stroke-opacity:.55}
+.mapa .bar.sel{stroke:var(--tinta);stroke-width:14;stroke-opacity:1}
+.mapa .cel{stroke:#67000d;stroke-width:10;fill-opacity:.88}
+.botones{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.botones button{flex:1;min-height:40px;border:1px solid var(--linea);background:var(--tarjeta);color:var(--tinta);border-radius:8px;font-size:13px;padding:6px 8px}
+.botones button.on{background:var(--azul);color:#fff;border-color:var(--azul);font-weight:700}
+.botones button.zoom{flex:0 0 44px;font-size:18px;font-weight:700}
+footer{font-size:11.5px;color:var(--suave);text-align:center;padding:18px 16px 28px;line-height:1.5}
+button.act{border:1px solid var(--linea);background:var(--tarjeta);color:var(--tinta);border-radius:8px;padding:8px 14px;font-size:13px;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo">Sala de Situación de Arbovirosis</h1>
+  <div class="sub" id="semana"></div>
+  <div class="fase"><span class="pill" id="fase"></span><span class="cva" id="cva"></span></div>
+</header>
+<div class="aviso" id="aviso" hidden></div>
+<main>
+  <h2>Indicadores de la semana</h2>
+  <div class="grilla" id="kpis"></div>
+  <p class="nota">Tocar una tarjeta para ver qué mide.</p>
+
+  <h2>Casos notificados por semana</h2>
+  <div class="caja"><div id="curva"></div>
+    <div class="ley"><span><i style="background:var(--barra)"></i>Semana completa</span>
+      <span><i style="background:var(--barra2)"></i>Incompleta (faltan notificaciones)</span>
+      <span><i style="background:var(--nc)"></i>Estimado (IC 95%)</span></div>
+    <p class="nota">Últimas 12 semanas, sin los casos descartados. Tocar una barra para ver el detalle.</p></div>
+
+  <h2>Mapa de casos</h2>
+  <div class="caja">
+    <div class="botones"><button id="vA" class="on">Activos (14 días)</button><button id="vT">Toda la temporada</button>
+      <button class="zoom" id="zm" aria-label="Alejar">−</button><button class="zoom" id="zp" aria-label="Acercar">+</button></div>
+    <div class="mapa" id="mapa"></div>
+    <div class="ley" id="leymapa"></div>
+    <p class="nota" id="notamapa"></p>
+  </div>
+
+  <h2>Ovitrampas positivas (%)</h2>
+  <div class="caja" id="ipo"></div>
+
+  <h2>Barrios con casos activos</h2>
+  <div class="caja" id="barrios"></div>
+
+  <h2>Capacidad asistencial</h2>
+  <div class="caja" id="cap"></div>
+
+  <h2>Decisiones de la última reunión</h2>
+  <div class="caja" id="dec"></div>
+</main>
+<footer id="pie"></footer>
+<div class="tip" id="tip"></div>
+<script>
+const EMBEBIDO = {"version":1,"municipio":"Salsipuedes","modo":"capacitacion","aviso":"DATOS SIMULADOS DE CAPACITACIÓN — no usar para decisiones","semana":"SE 10/2026 (08/03 al 14/03/2026)","fecha_corte":"28/03/2026","generado":"22/12/2026 14:29","fase":"Respuesta a epidemia","fase_color":"#D55E00","circulacion":"SÍ","kpis":[{"titulo":"Casos confirmados + probables","ayuda":"Última semana epidemiológica completa.","valor":"20","detalle":"","anterior":"17","semaforo":"ninguno"},{"titulo":"Razón de crecimiento","ayuda":"Casos de las últimas 2 semanas sobre las 2 previas. Mayor que 1: la curva sube.","valor":"1,85","detalle":"IC 95% 1,05–3,36; 37 vs 20 casos","anterior":"2,07","semaforo":"rojo"},{"titulo":"Casos activos","ayuda":"Con inicio de síntomas en los últimos 14 días.","valor":"25","detalle":"","anterior":"1 (corte del 09/01)","semaforo":"ninguno"},{"titulo":"Bloqueo oportuno (%)","ayuda":"Casos bloqueados dentro de las 48 h.","valor":"57,7","detalle":"IC 95% 37–77; n = 26","anterior":"60,9","semaforo":"rojo"},{"titulo":"Casos sin bloqueo","ayuda":"Notificados en los últimos 14 días.","valor":"5","detalle":"1 con más de 48 h","anterior":"0 (corte del 09/01)","semaforo":"rojo"},{"titulo":"Ovitrampas positivas (%)","ayuda":"Índice de positividad de ovitrampas, última semana con lectura.","valor":"46,9","detalle":"SE del 08/03/2026","anterior":"55,1","semaforo":"ninguno"}],"curva":[{"se":1,"inicio":"04/01","n":2,"cp":2,"incompleta":false,"nowcast":null},{"se":2,"inicio":"11/01","n":2,"cp":2,"incompleta":false,"nowcast":null},{"se":3,"inicio":"18/01","n":2,"cp":2,"incompleta":false,"nowcast":null},{"se":4,"inicio":"25/01","n":3,"cp":3,"incompleta":false,"nowcast":null},{"se":5,"inicio":"01/02","n":3,"cp":3,"incompleta":false,"nowcast":null},{"se":6,"inicio":"08/02","n":6,"cp":6,"incompleta":false,"nowcast":null},{"se":7,"inicio":"15/02","n":8,"cp":8,"incompleta":false,"nowcast":null},{"se":8,"inicio":"22/02","n":12,"cp":12,"incompleta":false,"nowcast":null},{"se":9,"inicio":"01/03","n":17,"cp":17,"incompleta":false,"nowcast":null},{"se":10,"inicio":"08/03","n":20,"cp":20,"incompleta":false,"nowcast":null},{"se":11,"inicio":"15/03","n":24,"cp":22,"incompleta":true,"nowcast":{"est":24,"inf":24,"sup":24}},{"se":12,"inicio":"22/03","n":21,"cp":3,"incompleta":true,"nowcast":{"est":26,"inf":22,"sup":37}}],"ipo":[{"inicio":"04/01","ipo":29.2},{"inicio":"11/01","ipo":27.1},{"inicio":"18/01","ipo":29.2},{"inicio":"25/01","ipo":39.6},{"inicio":"01/02","ipo":47.9},{"inicio":"08/02","ipo":42.6},{"inicio":"15/02","ipo":34.7},{"inicio":"22/02","ipo":47.9},{"inicio":"01/03","ipo":55.1},{"inicio":"08/03","ipo":46.9},{"inicio":"15/03","ipo":46.7},{"inicio":"22/03","ipo":64.6}],"barrios":[{"barrio":"ORO VERDE","n":9,"texto":"9"},{"barrio":"SECC A (LAS TEJAS)","n":5,"texto":"5"},{"barrio":"SECC B (CENTRO - LAS TEJAS - RECONQUISTA)","n":2,"texto":"<3"},{"barrio":"VILLA SOL","n":2,"texto":"<3"},{"barrio":"CERRO DEL SOL 1 SECC","n":1,"texto":"<3"},{"barrio":"EL PUEBLITO SECC M (CHAUD - LOS AROMOS)","n":1,"texto":"<3"},{"barrio":"LOS NOGALES - ANTENA","n":1,"texto":"<3"},{"barrio":"SECC C (EL SAUCE - BELLA VISTA)","n":1,"texto":"<3"},{"barrio":"SECC F","n":1,"texto":"<3"},{"barrio":"Sin barrio","n":1,"texto":"<3"},{"barrio":"VILLA LAS SELVAS","n":1,"texto":"<3"}],"mapa":{"ancho":7000,"alto":8250,"celda_m":250,"clases":["1–4","5–9","10–19","20 o más"],"celdas":[{"p":[4000,6750,4250,6750,4250,6500,4000,6500,4000,6750],"a":null,"t":"1–4"},{"p":[4250,6750,4500,6750,4500,6500,4250,6500,4250,6750],"a":null,"t":"1–4"},{"p":[3750,6500,4000,6500,4000,6250,3750,6250,3750,6500],"a":null,"t":"1–4"},{"p":[4000,6500,4250,6500,4250,6250,4000,6250,4000,6500],"a":null,"t":"1–4"},{"p":[4250,6500,4500,6500,4500,6250,4250,6250,4250,6500],"a":null,"t":"1–4"},{"p":[3750,6250,4000,6250,4000,6000,3750,6000,3750,6250],"a":null,"t":"1–4"},{"p":[4000,6250,4250,6250,4250,6000,4000,6000,4000,6250],"a":"1–4","t":"10–19"},{"p":[4250,6250,4500,6250,4500,6000,4250,6000,4250,6250],"a":"1–4","t":"1–4"},{"p":[3750,6000,4000,6000,4000,5750,3750,5750,3750,6000],"a":null,"t":"1–4"},{"p":[4000,6000,4250,6000,4250,5750,4000,5750,4000,6000],"a":"1–4","t":"5–9"},{"p":[4250,6000,4500,6000,4500,5750,4250,5750,4250,6000],"a":"1–4","t":"1–4"},{"p":[3750,5750,4000,5750,4000,5500,3750,5500,3750,5750],"a":"1–4","t":"1–4"},{"p":[2250,5500,2500,5500,2500,5250,2250,5250,2250,5500],"a":"1–4","t":"1–4"},{"p":[4250,5500,4500,5500,4500,5250,4250,5250,4250,5500],"a":null,"t":"1–4"},{"p":[3000,5250,3250,5250,3250,5000,3000,5000,3000,5250],"a":null,"t":"1–4"},{"p":[3250,5250,3500,5250,3500,5000,3250,5000,3250,5250],"a":"1–4","t":"1–4"},{"p":[3500,5250,3750,5250,3750,5000,3500,5000,3500,5250],"a":"1–4","t":"1–4"},{"p":[4500,5250,4750,5250,4750,5000,4500,5000,4500,5250],"a":null,"t":"1–4"},{"p":[5000,5250,5250,5250,5250,5000,5000,5000,5000,5250],"a":null,"t":"1–4"},{"p":[2750,5000,3000,5000,3000,4750,2750,4750,2750,5000],"a":"1–4","t":"1–4"},{"p":[3000,5000,3250,5000,3250,4750,3000,4750,3000,5000],"a":null,"t":"1–4"},{"p":[3250,5000,3500,5000,3500,4750,3250,4750,3250,5000],"a":"1–4","t":"5–9"},{"p":[3750,5000,4000,5000,4000,4750,3750,4750,3750,5000],"a":"1–4","t":"1–4"},{"p":[2750,4750,3000,4750,3000,4500,2750,4500,2750,4750],"a":"1–4","t":"1–4"},{"p":[3000,4750,3250,4750,3250,4500,3000,4500,3000,4750],"a":"1–4","t":"10–19"},{"p":[3250,4750,3500,4750,3500,4500,3250,4500,3250,4750],"a":"1–4","t":"1–4"},{"p":[4250,4750,4500,4750,4500,4500,4250,4500,4250,4750],"a":null,"t":"1–4"},{"p":[3000,4500,3250,4500,3250,4250,3000,4250,3000,4500],"a":null,"t":"1–4"},{"p":[3250,4500,3500,4500,3500,4250,3250,4250,3250,4500],"a":"1–4","t":"1–4"},{"p":[3250,4250,3500,4250,3500,4000,3250,4000,3250,4250],"a":null,"t":"1–4"},{"p":[4000,4250,4250,4250,4250,4000,4000,4000,4000,4250],"a":"1–4","t":"1–4"},{"p":[3750,4000,4000,4000,4000,3750,3750,3750,3750,4000],"a":null,"t":"1–4"},{"p":[4500,4000,4750,4000,4750,3750,4500,3750,4500,4000],"a":"1–4","t":"1–4"},{"p":[2750,3750,3000,3750,3000,3500,2750,3500,2750,3750],"a":null,"t":"1–4"},{"p":[3250,3750,3500,3750,3500,3500,3250,3500,3250,3750],"a":"1–4","t":"1–4"},{"p":[4250,3750,4500,3750,4500,3500,4250,3500,4250,3750],"a":null,"t":"1–4"},{"p":[2250,3500,2500,3500,2500,3250,2250,3250,2250,3500],"a":"1–4","t":"1–4"},{"p":[2500,3500,2750,3500,2750,3250,2500,3250,2500,3500],"a":null,"t":"1–4"},{"p":[2750,3500,3000,3500,3000,3250,2750,3250,2750,3500],"a":null,"t":"1–4"},{"p":[3000,3500,3250,3500,3250,3250,3000,3250,3000,3500],"a":null,"t":"1–4"},{"p":[3250,3500,3500,3500,3500,3250,3250,3250,3250,3500],"a":null,"t":"1–4"},{"p":[4250,3500,4500,3500,4500,3250,4250,3250,4250,3500],"a":null,"t":"1–4"},{"p":[2500,3000,2750,3000,2750,2750,2500,2750,2500,3000],"a":null,"t":"1–4"},{"p":[3250,3000,3500,3000,3500,2750,3250,2750,3250,3000],"a":"1–4","t":"1–4"},{"p":[3500,3000,3750,3000,3750,2750,3500,2750,3500,3000],"a":null,"t":"1–4"}],"barrios":[{"n":"ARIEL","p":[[4166,4301,4264,4301,4284,4286,4404,4315,4360,5147,4122,5151,4166,4301]]},{"n":"BELLO HORIZONTE","p":[[54,4525,106,4504,109,4472,143,4469,148,4429,161,4424,199,4447,228,4438,158,4374,108,4353,91,4324,145,4269,194,4160,158,4082,244,4108,286,4089,742,4124,1000,4160,1081,4523,1217,4727,70,4556,54,4525]]},{"n":"C. S. - 1RA SECC","p":[[2855,3546,2918,3399,3016,3288,3078,3132,3136,3079,3052,2934,3082,2801,3633,3000,3576,3712,2855,3546]]},{"n":"C. S. - 2DA SECC","p":[[3052,2934,3136,3079,3078,3132,3016,3288,2918,3399,2855,3546,2457,3462,2369,2707,3077,2799,3052,2934]]},{"n":"EL ALTO","p":[[3561,4827,3548,4957,3415,4945,3429,4827,3561,4827]]},{"n":"EL B. - A","p":[[3460,6107,3401,6047,3358,5980,3332,5908,3300,5874,3357,5816,3413,5673,3371,5668,3386,5570,3332,5568,3332,5553,3395,5543,3410,5468,3554,5464,3589,5481,3507,5607,3493,5648,3544,5747,3604,5822,3561,6030,3573,6046,3633,6048,3787,6342,3763,6516,3746,6348,3722,6331,3687,6267,3605,6212,3550,6103,3460,6107]]},{"n":"EL B. - B","p":[[3341,5929,3358,5980,3401,6047,3460,6107,3486,6106,3382,6416,3253,6365,3258,6326,3223,6306,3203,6211,3158,6206,3119,6146,3272,5931,3298,5874,3341,5929]]},{"n":"SECCION H","p":[[3810,1233,3767,1410,3745,1619,3750,1752,3865,1756,3832,1861,3775,1942,3772,2003,3838,2226,3828,2262,3754,2335,3735,2315,3698,2325,3657,2417,3566,2428,3543,2410,3528,2367,3519,2373,3493,2350,3389,2346,3297,2238,3190,2208,3140,2109,3140,2085,3108,2090,3165,2027,3111,1958,3091,1177,3178,1177,3289,1152,3314,1099,3371,1140,3491,1090,3827,1071,3810,1233]]},{"n":"SECCION A NORTE","p":[[3931,2450,3853,2269,3892,2233,3971,2239,4130,2294,4115,2424,4008,2445,4005,2463,3931,2450]]},{"n":"SECCION B NORTE","p":[[4241,2590,4222,2708,4293,2774,4155,2945,4120,2957,4046,2904,4049,2890,4139,2770,4170,2577,4241,2590]]},{"n":"SECCION G","p":[[3770,523,3939,547,3930,627,4120,710,4113,1282,3982,1275,3827,1147,3827,1070,3491,1090,3371,1140,3314,1099,3289,1152,3178,1177,3095,1177,3078,39,3538,338,3770,523]]},{"n":"SECCION H bis","p":[[3838,2226,3772,2003,3775,1942,3832,1861,3865,1756,3750,1752,3745,1619,3767,1410,3827,1147,3982,1275,4113,1282,4130,2294,3971,2239,3892,2233,3853,2269,3867,2307,3773,2334,3768,2320,3828,2262,3838,2226]]},{"n":"SECCION I","p":[[1812,1745,3102,1748,3111,1958,3165,2027,3108,2090,3020,2140,3002,2169,3000,2232,2965,2240,2920,2245,2921,2226,2886,2180,2860,2198,2701,2128,1839,2308,1812,1745]]},{"n":"SECCION J","p":[[4448,782,4425,882,4480,903,4556,905,4542,960,4643,943,4627,997,4733,982,4772,866,5044,968,5107,1028,5174,1272,5221,1781,4501,1500,4259,1352,4263,1213,4242,1210,4237,1052,4109,1011,4123,721,4448,782]]},{"n":"SECCION K","p":[[4351,2235,5270,2464,5289,2737,4986,2632,4967,2769,4726,2693,4724,2709,4684,2696,4667,2758,4570,2728,4529,2730,4418,2684,4370,2629,4351,2235]]},{"n":"SECCION M","p":[[1839,2308,2701,2128,2860,2198,2886,2180,2921,2226,2920,2245,2965,2240,3000,2232,3002,2169,3020,2140,3102,2090,3140,2085,3140,2109,3190,2208,3297,2238,3389,2346,3493,2350,3519,2373,3506,2416,3525,2468,3594,2523,3598,2554,3623,2578,3628,2641,3639,2639,3633,3000,3077,2799,1826,2629,1816,2347,1840,2342,1839,2308]]},{"n":"SECCION L","p":[[4288,1370,4284,1636,4294,2081,4126,2023,4114,1310,4141,1330,4259,1352,4288,1370]]},{"n":"EL TALITA","p":[[6314,5148,6886,5137,6441,6101,5887,6064,6314,5148]]},{"n":"IGLESIA","p":[[3144,5786,3238,5765,3252,5882,3126,5876,3144,5786]]},{"n":"FR. PART.","p":[[3519,2373,3566,2434,3652,2426,3701,2328,3736,2318,3754,2335,3686,2397,3657,2463,3640,2535,3639,2639,3628,2641,3623,2578,3598,2554,3594,2523,3525,2468,3506,2416,3519,2373]]},{"n":"FR. PART.","p":[[3125,5649,3125,5687,3192,5689,3238,5765,3144,5786,3126,5876,3252,5882,3253,5918,3216,5939,3108,6121,2954,6049,3092,5820,3090,5649,3125,5649]]},{"n":"FR. PART.","p":[[3558,4086,3913,4101,3860,4349,3740,5109,3720,5109,3717,5146,3397,5141,3415,4945,3548,4957,3561,4827,3429,4827,3519,4342,3669,4349,3695,4206,3540,4204,3558,4086]]},{"n":"FR. PART.","p":[[2659,5231,2783,5274,2673,5398,2634,5334,2629,5286,2606,5255,2659,5231]]},{"n":"FR. PART.","p":[[4109,1011,4237,1052,4242,1210,4263,1213,4259,1352,4141,1330,4114,1310,4109,1011]]},{"n":"FR. PART.","p":[[1713,5269,1921,5187,1977,5205,1945,5296,2010,5400,1987,5429,1992,5468,1896,5459,1797,5479,1736,5451,1694,5386,1713,5269]]},{"n":"FR. RURAL","p":[[5425,3106,5452,3133,5575,3099,5647,3125,5704,3080,5753,3123,5741,3026,5811,2946,5848,2988,5954,2900,5961,2852,5993,2823,6018,2808,6042,2830,6118,4053,5991,4141,5932,4153,5670,4159,5591,4221,5366,4301,5318,4256,5296,3094,5348,3084,5425,3106]]},{"n":"LAS MERCEDES","p":[[3119,6146,3101,6144,2891,6417,2828,6521,2754,6603,2734,6677,2547,6522,2628,6364,2828,6055,2954,6049,3108,6121,3128,6133,3119,6146]]},{"n":"LOS NOGALES","p":[[2260,4195,2534,4187,2538,4197,2585,4195,2592,4301,2819,4387,2834,5284,2658,5229,2606,5255,2597,5231,2544,5232,2521,5261,2497,5187,2515,4494,2446,4421,2319,4325,2260,4195]]},{"n":"LOS NOGALES","p":[[3540,4204,3695,4206,3669,4349,3519,4342,3540,4204]]},{"n":"LOTEO ARGUELLO","p":[[3280,5476,3338,5377,3336,5488,3410,5468,3395,5543,3332,5553,3332,5568,3386,5570,3371,5668,3413,5673,3352,5824,3298,5874,3272,5931,3128,6133,3110,6114,3216,5939,3253,5918,3254,5896,3237,5755,3192,5689,3125,5687,3125,5649,3090,5649,3088,5549,3280,5476]]},{"n":"ORO VERDE","p":[[2834,5284,2817,4236,2940,4276,3069,4283,3209,4328,3427,4348,3519,4344,3436,4768,3397,5141,3338,5376,3280,5476,3100,5548,3032,5556,2833,5540,2727,5483,2673,5398,2783,5274,2834,5284]]},{"n":"PARQUE MI RINCON","p":[[3519,7171,3836,7142,3859,7236,3924,7332,4075,7434,3016,7438,3119,7209,3136,7075,3247,7106,3342,7156,3391,7198,3434,7200,3519,7171]]},{"n":"PLASMAN Y AMUCHASTEGUI","p":[[3806,6567,3834,6398,3812,6534,3806,6567],[4591,6384,4591,6288,4591,6557,4591,6384],[3934,6384,3889,6390,3834,6398,3934,6384],[4348,6324,4176,6349,4092,6361,4348,6324],[4498,6302,4591,6288,4556,6293,4498,6302],[4537,6146,4591,6288,4458,5965,4537,6146],[6169,6720,5603,6657,5771,6671,6169,6720],[5273,6621,5274,6621,5274,6621,5273,6621],[6169,6720,6259,6517,6284,6461,6169,6720],[4561,6557,4737,6563,5036,6595,4561,6557],[5395,6031,5279,6025,4994,6003,5395,6031],[4805,5990,4633,5984,4458,5965,4805,5990]]},{"n":"P. Y A. - A","p":[[3834,6398,4591,6288,4591,6557,3806,6567,3834,6398]]},{"n":"P. Y A. - B","p":[[4591,6288,4458,5965,4954,5997,4953,6029,4902,6094,4920,6184,4884,6230,4966,6297,4967,6312,5044,6309,4976,6361,4979,6503,5004,6533,5124,6552,5118,6605,4591,6557,4591,6288]]},{"n":"P. Y A. - C","p":[[4987,6523,4976,6361,5044,6309,4967,6312,4966,6297,4884,6230,4920,6184,4902,6094,4953,6029,4954,5997,6441,6101,6169,6720,5118,6605,5124,6552,4987,6523]]},{"n":"S A -1RA SECC","p":[[1369,5154,1359,5144,1230,5145,1229,5130,996,5088,1061,4706,1217,4727,1312,4782,1338,4819,1342,4900,1364,4965,1386,4995,1428,5001,1434,5153,1369,5154]]},{"n":"S A -2DA SECC","p":[[1116,5751,1118,5730,1244,5614,1230,5145,1434,5153,1453,5460,1447,5676,1116,5751]]},{"n":"SAN JOSE DE WANDA","p":[[403,3909,588,3647,686,3781,711,3847,780,3799,819,3949,857,3988,937,4027,1000,4160,742,4124,389,4097,403,3909]]},{"n":"SECCION A","p":[[4165,6351,4092,6361,4165,6351,4165,6351],[3952,5906,4458,5965,4591,6288,3834,6398,3781,6215,3680,6080,3619,6021,3618,5930,3635,5856,3952,5906]]},{"n":"SECCION B","p":[[4189,5624,4096,5927,3635,5856,3639,5831,3586,5740,3553,5630,3554,5609,3610,5544,3620,5483,3554,5464,3475,5464,3401,5469,3336,5488,3338,5377,3397,5141,4476,5146,4435,5324,4189,5624]]},{"n":"SECCION C","p":[[5072,6009,5071,6009,5055,6008,5072,6009],[5055,6008,5018,6005,5012,6005,5055,6008],[4531,5974,4531,5974,4531,5974,4531,5974],[4476,5146,5334,5141,5195,6017,4458,5965,4495,5970,4096,5927,4189,5624,4435,5324,4476,5146]]},{"n":"SECCION D","p":[[5332,5015,6314,5017,6314,5148,5887,6064,5195,6017,5318,5262,5334,5142,5332,5015]]},{"n":"SECCION E","p":[[4360,5147,4411,4089,5314,4080,5334,5141,4360,5147]]},{"n":"SECCION F","p":[[5296,3094,5314,4080,4411,4089,4491,2769,4533,2748,4543,2768,4777,2807,4846,2848,4906,2855,4959,2835,5002,2854,5074,2840,5207,2852,5226,2900,5278,2933,5211,3041,5250,3088,5296,3094]]},{"n":"VILLA AMANCAY","p":[[2761,7117,3116,7132,3105,7228,2718,7204,2761,7117]]},{"n":"VILLA GIANINI","p":[[2958,7808,2959,7617,2983,7507,3016,7438,3921,7434,3922,7513,3874,7664,3731,7671,3566,7762,2931,8191,2958,7808]]},{"n":"VILLA LAS SELVAS","p":[[1069,4404,1265,4325,2232,4997,2232,5094,2286,5089,2422,5121,2457,5185,2501,5193,2521,5261,2506,5448,2527,5507,2525,5520,2501,5527,2485,5610,2432,5675,2367,5710,2270,5720,2251,5715,2149,5607,2095,5610,2008,5541,1987,5429,2010,5400,1945,5296,1977,5205,1921,5187,1713,5269,1702,5171,1663,5101,1609,5038,1625,4980,1581,4949,1485,4953,1412,4985,1410,4972,1388,4965,1367,4886,1356,4887,1353,4849,1371,4803,1309,4750,1255,4738,1240,4723,1088,4455,1069,4404]]},{"n":"VILLA SILVINA","p":[[4422,7864,4272,7861,4318,7859,4422,7864],[4210,7795,4244,7829,4272,7861,4210,7795],[4212,7705,4224,7724,4213,7740,4212,7705],[4474,7728,4529,7650,4538,7641,4474,7728],[4580,7597,4589,7588,4614,7587,4580,7597],[4074,7399,4114,7430,4139,7455,4074,7399],[3974,7332,4017,7359,4032,7371,3974,7332],[3863,7080,3855,7130,3853,7121,3863,7080],[3889,6926,3898,6970,3884,6997,3889,6926],[3870,6886,3885,6908,3889,6926,3870,6886],[4269,6884,4243,6910,4243,6910,4269,6884],[4356,6839,4303,6854,4303,6854,4356,6839],[3843,6818,3865,6875,3830,6802,3843,6818],[4375,6834,4377,6836,4374,6834,4375,6834],[3830,6802,3790,6766,3816,6788,3830,6802],[3806,6567,3799,6607,3797,6616,3806,6567],[4254,6565,4279,6564,4252,6565,4254,6565],[4615,6558,4617,6558,4617,6558,4615,6558],[5531,8230,5531,8218,5542,8147,5531,8230],[5336,8154,5352,8153,5410,8179,5336,8154],[5300,8167,5320,8155,5336,8154,5300,8167],[5720,7730,5562,8085,5565,8077,5720,7730],[5079,7757,5027,7871,5043,7835,5079,7757],[4888,7833,4859,7801,4784,7731,4856,7790,4888,7833],[5760,7637,5791,7569,5723,7723,5760,7637],[4715,7698,4639,7586,4690,7657,4715,7698],[5899,7326,5900,7324,5896,7333,5899,7326],[5279,7324,5281,7318,5312,7252,5279,7324],[5414,7028,5386,7090,5388,7083,5414,7028],[6023,7048,6039,7010,6064,6955,6023,7048],[5416,7024,5436,6981,5459,6933,5416,7024],[6169,6720,6112,6849,6149,6764,6169,6720],[4960,6789,4976,6752,4959,6791,4960,6789],[5564,6703,5569,6694,5562,6707,5564,6703],[5495,6647,5485,6646,5495,6647,5495,6647]]},{"n":"V. S. - SECCION A","p":[[4048,6567,4587,6557,5036,6595,5034,6628,4910,6910,4935,7016,4925,7039,4718,6987,4643,6999,4531,7102,4448,6905,4375,6834,4295,6858,4243,6910,4213,6977,4157,6978,4037,6785,4041,6715,4068,6662,4046,6597,4048,6567]]},{"n":"V. S. SECCION B-C","p":[[4046,6597,4068,6662,4041,6715,4037,6785,4157,6978,4213,6977,4243,6910,4295,6858,4374,6834,4448,6905,4531,7102,4643,6999,4718,6987,4925,7039,4935,7016,4910,6910,5034,6628,5036,6595,5585,6656,4989,7959,4856,7790,4784,7731,4715,7698,4639,7586,4589,7588,4474,7728,4460,7788,4499,7859,4474,7870,4272,7861,4210,7795,4203,7756,4224,7724,4212,7705,4071,7734,4042,7731,4021,7702,4022,7605,4152,7480,4114,7430,3950,7317,3871,7209,3854,7133,3898,6970,3885,6908,3843,6818,3778,6756,3775,6719,3806,6567,4048,6567,4046,6597]]},{"n":"V. S. SECCION D","p":[[6169,6720,5565,8077,5531,8230,5470,8218,5352,8153,5248,8181,5152,8130,4989,7959,5585,6656,6169,6720]]},{"n":"VILLA SOL","p":[[3931,2444,4112,2507,4170,2577,4139,2770,4046,2904,4132,2960,4247,2842,4122,5151,3717,5146,3720,5109,3740,5109,3860,4349,3913,4101,3558,4086,3576,3646,3631,3090,3640,2535,3678,2409,3768,2320,3773,2334,3873,2306,3931,2444]]}]},"capacidad":[{"efector":"CENTRO DE SALUD B","ocupacion":100,"sem_ocup":"rojo","insumo":"cristaloides","dias":31,"sem_stock":"verde"},{"efector":"HOSPITAL / CENTRO A","ocupacion":40,"sem_ocup":"verde","insumo":"cristaloides","dias":35,"sem_stock":"verde"}],"decisiones":[]};
+const COL = {verde:"var(--verde)",amarillo:"var(--amarillo)",rojo:"var(--rojo)","sin dato":"var(--gris)",ninguno:"var(--linea)"};
+const SIMB = {verde:"● NORMAL",amarillo:"◆ ATENCIÓN",rojo:"▲ ALERTA","sin dato":"○ SIN DATO",ninguno:""};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const NS = "http://www.w3.org/2000/svg";
+const tip = $("tip");
+function mostrarTip(ev, html){ const p = ev.touches ? ev.touches[0] : ev; tip.innerHTML = html; tip.style.display = "block";
+  const w = tip.offsetWidth; tip.style.left = Math.min(window.innerWidth - w - 8, Math.max(8, p.clientX - w/2)) + "px";
+  tip.style.top = (p.clientY - tip.offsetHeight - 14) + "px"; }
+document.addEventListener("touchstart", e => { if (!e.target.closest("[data-tip]")) tip.style.display = "none"; }, {passive:true});
+
+function el(tag, attrs, padre){ const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (padre) padre.appendChild(e); return e; }
+function conTip(nodo, html){ nodo.setAttribute("data-tip", "1");
+  nodo.addEventListener("mousemove", e => mostrarTip(e, html)); nodo.addEventListener("mouseleave", () => tip.style.display = "none");
+  nodo.addEventListener("touchstart", e => mostrarTip(e, html), {passive:true}); }
+
+function curva(d){
+  const W = 340, H = 190, m = {l:26, r:6, t:12, b:24}, n = d.length;
+  const top = Math.max(1, ...d.map(x => Math.max(x.n, x.nowcast ? x.nowcast.sup : 0)));
+  const paso = top > 20 ? 10 : top > 8 ? 5 : 2, ymax = Math.ceil(top / paso) * paso;
+  const y = v => m.t + (H - m.t - m.b) * (1 - v / ymax), bw = (W - m.l - m.r) / n;
+  const s = el("svg", {viewBox:`0 0 ${W} ${H}`, width:"100%", role:"img", "aria-label":"Casos notificados sin descartados, últimas 12 semanas"});
+  for (let v = 0; v <= ymax; v += paso){ el("line", {x1:m.l, x2:W-m.r, y1:y(v), y2:y(v), class:"eje", "stroke-width":v?0.5:1}, s);
+    el("text", {x:m.l-4, y:y(v)+3, "text-anchor":"end"}, s).textContent = v; }
+  d.forEach((x, i) => {
+    const cx = m.l + bw * i + bw / 2, w = Math.max(4, bw - 6);
+    const hgt = Math.max(0, y(0) - y(x.n));
+    if (hgt > 0) el("path", {d:`M${cx-w/2},${y(0)} v${-(hgt-3)} q0,-3 3,-3 h${w-6} q3,0 3,3 v${hgt-3} z`,
+      fill: x.incompleta ? "var(--barra2)" : "var(--barra)"}, s);
+    if (x.nowcast){ el("line", {x1:cx, x2:cx, y1:y(x.nowcast.inf), y2:y(x.nowcast.sup), stroke:"var(--nc)", "stroke-width":2}, s);
+      el("circle", {cx, cy:y(x.nowcast.est), r:4, fill:"var(--nc)", stroke:"var(--tarjeta)", "stroke-width":2}, s); }
+    if (i % 2 === (n - 1) % 2) el("text", {x:cx, y:H-8, "text-anchor":"middle"}, s).textContent = x.inicio;
+    const hit = el("rect", {x:m.l + bw*i, y:m.t, width:bw, height:H-m.t-m.b, fill:"transparent"}, s);
+    conTip(hit, `<b>SE ${x.se} (desde ${x.inicio})</b><br>${x.n} casos notificados (sin descartados)<br>${x.cp} confirmados + probables` + (x.incompleta ? "<br>Semana incompleta" : "") +
+      (x.nowcast ? `<br>Estimado: ${x.nowcast.est} (IC 95% ${x.nowcast.inf}–${x.nowcast.sup})` : ""));
+  });
+  $("curva").appendChild(s);
+}
+
+function lineaIPO(d){
+  const caja = $("ipo");
+  if (!d){ caja.innerHTML = '<div class="vacio">s/d — no se cargaron lecturas de ovitrampas.</div>'; return; }
+  const W = 340, H = 150, m = {l:26, r:18, t:12, b:24}, n = d.length;
+  const x = i => m.l + (W - m.l - m.r) * i / (n - 1), y = v => m.t + (H - m.t - m.b) * (1 - v / 100);
+  const s = el("svg", {viewBox:`0 0 ${W} ${H}`, width:"100%", role:"img", "aria-label":"Porcentaje de ovitrampas positivas por semana"});
+  [0, 50, 100].forEach(v => { el("line", {x1:m.l, x2:W-m.r, y1:y(v), y2:y(v), class:"eje", "stroke-width":v?0.5:1}, s);
+    el("text", {x:m.l-4, y:y(v)+3, "text-anchor":"end"}, s).textContent = v; });
+  let p = "", ab = false;
+  d.forEach((q, i) => { if (q.ipo == null){ ab = false; return; } p += (ab ? "L" : "M") + x(i) + "," + y(q.ipo); ab = true; });
+  el("path", {d:p, fill:"none", stroke:"var(--nc)", "stroke-width":2, "stroke-linejoin":"round"}, s);
+  d.forEach((q, i) => {
+    if (i % 2 === (n - 1) % 2) el("text", {x:x(i), y:H-8, "text-anchor":"middle"}, s).textContent = q.inicio;
+    if (q.ipo == null) return;
+    el("circle", {cx:x(i), cy:y(q.ipo), r:i === n-1 ? 5 : 3, fill:"var(--nc)", stroke:"var(--tarjeta)", "stroke-width":2}, s);
+    const hit = el("rect", {x:x(i) - (W-m.l-m.r)/(2*(n-1)), y:m.t, width:(W-m.l-m.r)/(n-1), height:H-m.t-m.b, fill:"transparent"}, s);
+    conTip(hit, `<b>Semana desde ${q.inicio}</b><br>${String(q.ipo).replace(".", ",")} % de ovitrampas con huevos`);
+  });
+  const ult = [...d].reverse().find(q => q.ipo != null);
+  if (ult) el("text", {x:W-m.r, y:y(ult.ipo) - 9, "text-anchor":"end", style:"font-weight:700;fill:var(--tinta)"}, s).textContent = String(ult.ipo).replace(".", ",") + " %";
+  caja.appendChild(s);
+  caja.insertAdjacentHTML('beforeend', '<p class="nota">La tarjeta de arriba muestra la semana del tablero; el gráfico incluye también las lecturas de las semanas siguientes.</p>');
+}
+
+const ROJOS = {"1–4":"#fb6a4a","5–9":"#e31a1c","10–19":"#b10026","20 o más":"#67000d"};
+let vistaMapa = "a", zoom = 1, MAPA = null;
+function dibujarMapa(){
+  const caja = $("mapa"), M = MAPA;
+  if (!M){ caja.innerHTML = '<div class="vacio" style="padding:10px">s/d — no se cargó el archivo de casos o falta correr el análisis espacial.</div>';
+    $("leymapa").innerHTML = ""; return; }
+  const izq = caja.scrollLeft / Math.max(1, caja.scrollWidth), arr = caja.scrollTop / Math.max(1, caja.scrollHeight);
+  caja.innerHTML = "";
+  const s = el("svg", {viewBox:`0 0 ${M.ancho} ${M.alto}`, width:(100*zoom)+"%", role:"img",
+    "aria-label":"Mapa de casos por celda de " + M.celda_m + " m"}, caja);
+  const camino = p => "M" + p.reduce((a, v, i) => a + (i % 2 ? "," : (i ? "L" : "")) + v, "") + "Z";
+  M.barrios.forEach(b => { const g = el("path", {d:b.p.map(camino).join(""), class:"bar", "fill-rule":"evenodd"}, s);
+    conTip(g, esc(b.n)); g.addEventListener("click", () => { s.querySelectorAll(".bar.sel").forEach(x => x.classList.remove("sel")); g.classList.add("sel"); }); });
+  let n = 0;
+  M.celdas.forEach(c => { const k = c[vistaMapa]; if (!k) return; n++;
+    const r = el("path", {d:camino(c.p), class:"cel", fill:ROJOS[k]}, s);
+    conTip(r, `<b>${k} casos</b><br>${vistaMapa === "a" ? "activos (síntomas en los últimos 14 días)" : "en la temporada"}<br>Celda de ${M.celda_m} × ${M.celda_m} m`); });
+  // barra de escala: 500 m
+  const e = 500, xb = M.ancho * 0.04, yb = M.alto * 0.96;
+  el("rect", {x:xb, y:yb - 30, width:e, height:30, fill:"var(--tinta)"}, s);
+  el("text", {x:xb, y:yb - 50, style:`font-size:${Math.round(M.ancho/28)}px;fill:var(--tinta);font-weight:700`}, s).textContent = "500 m";
+  caja.scrollLeft = izq * caja.scrollWidth; caja.scrollTop = arr * caja.scrollHeight;
+  $("leymapa").innerHTML = M.clases.map(k => `<span><i style="background:${ROJOS[k]};border:1px solid #67000d"></i>${k}</span>`).join("") + "<span>casos por celda</span>";
+  $("notamapa").textContent = (n ? "" : "Sin casos georreferenciados en esta vista. ") +
+    `Celdas de ${M.celda_m} m con al menos un caso confirmado o probable; nunca se muestran domicilios. Tocar una celda o un barrio para ver el detalle; + y − para acercar.`;
+}
+function initMapa(M){ MAPA = M;
+  $("vA").onclick = () => { vistaMapa = "a"; $("vA").classList.add("on"); $("vT").classList.remove("on"); dibujarMapa(); };
+  $("vT").onclick = () => { vistaMapa = "t"; $("vT").classList.add("on"); $("vA").classList.remove("on"); dibujarMapa(); };
+  $("zp").onclick = () => { zoom = Math.min(4, zoom * 1.6); dibujarMapa(); };
+  $("zm").onclick = () => { zoom = Math.max(1, zoom / 1.6); dibujarMapa(); };
+  dibujarMapa(); }
+
+function render(D){
+  $("titulo").textContent = "Sala de Situación — " + D.municipio;
+  $("semana").textContent = D.semana + " · corte " + D.fecha_corte;
+  $("fase").textContent = "FASE: " + String(D.fase).toUpperCase(); $("fase").style.background = D.fase_color;
+  $("cva").innerHTML = "Circulación viral<br>activa: <b>" + esc(D.circulacion) + "</b>";
+  if (D.aviso){ $("aviso").hidden = false; $("aviso").textContent = D.aviso; }
+  $("kpis").innerHTML = D.kpis.map(k => `<div class="kpi" style="border-left-color:${COL[k.semaforo] || COL.ninguno}">
+    <div class="t">${esc(k.titulo)}</div><div class="v">${esc(k.valor)}</div><div class="d">${esc(k.detalle)}</div>
+    <div class="s" style="color:${COL[k.semaforo] || "inherit"}">${SIMB[k.semaforo] || ""}</div>
+    <div class="a">${k.anterior ? "Semana anterior: " + esc(k.anterior) : ""}</div><div class="ayuda">${esc(k.ayuda)}</div></div>`).join("");
+  document.querySelectorAll(".kpi").forEach(c => c.onclick = () => c.classList.toggle("abierta"));
+  $("curva").innerHTML = ""; curva(D.curva);
+  $("ipo").innerHTML = ""; lineaIPO(D.ipo);
+  initMapa(D.mapa);
+  const mx = Math.max(1, ...D.barrios.map(b => b.n));
+  $("barrios").innerHTML = D.barrios.length ? D.barrios.map(b => `<div class="fila"><div class="nom">${esc(b.barrio)}
+      <span class="bar" style="width:${b.n < 3 ? 6 : Math.round(100 * b.n / mx)}%"></span></div><div class="n">${esc(b.texto)}</div></div>`).join("") +
+      '<p class="nota">Casos confirmados y probables con síntomas en los últimos 14 días. Menos de 3 se muestra como "&lt;3".</p>'
+    : '<div class="vacio">Sin casos activos.</div>';
+  $("cap").innerHTML = D.capacidad ? D.capacidad.map(c => `<div class="fila"><div class="nom"><b>${esc(c.efector)}</b><br>
+      <span class="d">Camas ocupadas: ${c.ocupacion} % · ${esc(c.insumo)}: ${c.dias} días de stock</span></div>
+      <div class="sem" style="color:${COL[c.sem_ocup]}">${SIMB[c.sem_ocup]}</div></div>`).join("")
+    : '<div class="vacio">s/d — no se cargó la planilla de capacidad.</div>';
+  $("dec").innerHTML = D.decisiones.length ? D.decisiones.map(x => `<div class="fila"><div class="nom">${esc(Object.values(x).join(" · "))}</div></div>`).join("")
+    : '<div class="vacio">Todavía no hay decisiones registradas en el panel.</div>';
+  $("pie").innerHTML = `Actualizado: ${esc(D.generado)}<br>Solo datos agregados; sin datos personales (Ley 25.326).<br>
+    <button class="act" onclick="actualizar(true)">Buscar datos nuevos</button><div id="estado"></div>`;
+}
+async function actualizar(manual){
+  try { const r = await fetch("resumen_movil.json", {cache:"no-store"}); if (!r.ok) throw 0; render(await r.json());
+    if (manual) $("estado").textContent = "Datos al día."; }
+  catch(e){ if (manual) $("estado").textContent = "Sin conexión: se muestran los últimos datos guardados."; }
+}
+render(EMBEBIDO); actualizar(false);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
